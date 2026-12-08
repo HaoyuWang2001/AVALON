@@ -40,6 +40,12 @@ Page({
     voteOptions: VOTE_OPTIONS,
     voteRevealOptions: VOTE_REVEAL_OPTIONS,
     allowSpectator: true,
+    roleSelectMode: 'random',
+    roleSelectModes: [
+      { value: 'random', label: '随机' },
+      { value: 'priority', label: '优先选角' },
+      { value: 'all', label: '全员选角' }
+    ],
     roomName: '',
     roomDescription: 'Welcome to Join the Conference!',
     swiperPage: 0,
@@ -173,6 +179,7 @@ Page({
       patch.roundTimeoutIndex = ROUND_OPTIONS.indexOf(rc.limits.roundTimeout === 0 ? '不限' : rc.limits.roundTimeout + '秒');
       patch.voteTimeoutIndex = VOTE_OPTIONS.indexOf(rc.limits.voteTimeout === 0 ? '不限' : rc.limits.voteTimeout + '秒');
       patch.voteRevealDurationIndex = VOTE_REVEAL_OPTIONS.indexOf(rc.limits.voteRevealDuration + '秒');
+      patch.roleSelectMode = ['random', 'priority', 'all'].includes(rc.roleSelectMode) ? rc.roleSelectMode : 'random';
 
       this.setData(patch);
       this.computeAll();
@@ -201,6 +208,7 @@ Page({
         roundTimeoutIndex: 0,
         voteTimeoutIndex: 0,
         voteRevealDurationIndex: 2,
+        roleSelectMode: 'random',
         goodCount: def.good.filter(r => r !== 'loyal').length,
         evilCount: def.evil.length
       });
@@ -234,6 +242,7 @@ Page({
         roundTimeoutIndex: 0,
         voteTimeoutIndex: 0,
         voteRevealDurationIndex: 2,
+        roleSelectMode: 'random',
         goodCount: EXPERT_CONFIG.good.length,
         evilCount: EXPERT_CONFIG.evil.length
       });
@@ -263,11 +272,19 @@ Page({
         roundTimeoutIndex: 0,
         voteTimeoutIndex: 0,
         voteRevealDurationIndex: 2,
+        roleSelectMode: 'random',
         goodCount: NO_PERCIVAL_CONFIG.good.length,
         evilCount: NO_PERCIVAL_CONFIG.evil.length
       });
       this.computeAll();
     },
+    onRoleSelectModeChange(e) {
+      const val = e.currentTarget.dataset.val;
+      if (!['random', 'priority', 'all'].includes(val)) return;
+      this.setData({ roleSelectMode: val });
+      this.computeAll();
+    },
+
     onBoardTypeChange(e) {
       const val = e.currentTarget.dataset.val;
       if (val === BOARD_TYPES.EXPERT) {
@@ -424,7 +441,8 @@ Page({
         summaryBoard: BOARD_TYPE_LABELS[boardType] || boardType,
         summarySpeech: speech,
         summarySpec: spec,
-        summaryLady: lady
+        summaryLady: lady,
+        summaryRoleSelect: this.data.roleSelectMode === 'priority' ? '优先选角' : this.data.roleSelectMode === 'all' ? '全员选角' : '随机'
       });
     },
     getRoomConfig() {
@@ -449,6 +467,7 @@ Page({
 
       return {
         roles: { good, evil },
+        roleSelectMode: this.data.roleSelectMode,
         rules: {
           ...this.data.rules,
           ladyOfTheLake: this.data.ladyOfTheLake,

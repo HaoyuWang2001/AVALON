@@ -3,6 +3,7 @@ const RoomModel = require('./RoomModel');
 const GameModel = require('./GameModel');
 const UserModel = require('./UserModel');
 const ScoreModel = require('./ScoreModel');
+const RoleSelectionModel = require('./RoleSelectionModel');
 
 // 数据库状态管理器
 class ModelManager {
@@ -148,6 +149,7 @@ module.exports = {
   GameModel,
   UserModel,
   ScoreModel,
+  RoleSelectionModel,
   modelManager,
   ModelManager
 };

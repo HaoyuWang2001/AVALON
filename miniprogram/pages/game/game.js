@@ -445,7 +445,8 @@ Page({
         const phase = res.current.phase || 'roleReveal';
         const round = res.current.round || 1;
         const myOpenId = app.globalData.openId || '';
-        const isHost = !!(res.players || []).some(p => p.openId === myOpenId && p.isHost);
+        const ownerId = (res.basic && res.basic.ownerId) || '';
+        const isHost = !!ownerId && ownerId === myOpenId;
         const isLeader = !!res.current.teamLeaderOpenId && res.current.teamLeaderOpenId === myOpenId;
         // MVP/SVP 选择状态（仅正常结束局的本局玩家返回；setData 前预捕获供 gameEnd 分支使用）
         const myAwards = (res.player && res.player.awards) ? res.player.awards : null;

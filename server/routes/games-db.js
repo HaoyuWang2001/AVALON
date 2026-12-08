@@ -12,7 +12,7 @@ function parseTitles(v) {
     return [];
   }
 }
-const { GameModel, RoomModel, ScoreModel } = require('../models');
+const { GameModel, RoomModel, ScoreModel, RoleSelectionModel } = require('../models');
 const socket = require('../config/socket');
 
 // mysql2 默认会把 JSON 列解析为 JS 对象，因此读取时需兼容 string 与 object
@@ -330,6 +330,13 @@ function createRouter() {
       }
       if (room.ownerId !== openId) {
         return res.status(403).json({ success: false, message: '仅房主可开始游戏' });
+      }
+
+      const roleSelectMode = (room.roomConfig && room.roomConfig.roleSelectMode) || 'random';
+      if (roleSelectMode !== 'random') {
+        const roleSelection = await RoleSelectionModel.start(roomId, openId, room);
+        socket.emitToRoom(roomId, 'roomUpdated', { roomId });
+        return res.json({ success: true, roleSelection });
       }
       
       const game = await GameModel.start(roomId);

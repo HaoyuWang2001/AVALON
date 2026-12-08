@@ -25,6 +25,44 @@ button::after { border: none; }
 .container { padding: 24rpx; }
 .container.with-start-bar { padding-bottom: calc(168rpx + env(safe-area-inset-bottom)); }
 
+/* ─── 选角阶段 ─── */
+.role-select-mask {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1300;
+  background: var(--mask); display: flex; align-items: center; justify-content: center;
+}
+.role-select-panel {
+  width: 640rpx; box-sizing: border-box; padding: 32rpx 28rpx 28rpx;
+  background: var(--bg-card); border-radius: 28rpx; box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; gap: 20rpx;
+}
+.role-select-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 60rpx; }
+.role-select-title { font-size: 34rpx; font-weight: 800; color: var(--text-title); }
+.role-select-bomb {
+  position: absolute; left: 0; top: 0; height: 56rpx; padding: 0 20rpx; border-radius: 999rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24rpx; font-weight: 800; color: var(--on-primary); background: var(--danger);
+}
+.role-select-bomb:active { opacity: 0.8; transform: scale(0.96); }
+.role-select-status { font-size: 26rpx; color: var(--text-muted); text-align: center; }
+.role-select-grid { display: flex; flex-wrap: wrap; gap: 14rpx; }
+.role-select-card {
+  width: calc((100% - 28rpx) / 3); box-sizing: border-box; padding: 20rpx 0;
+  border-radius: 16rpx; background: var(--bg-page);
+  border: 2rpx solid var(--divider); display: flex; flex-direction: column; align-items: center; gap: 4rpx;
+}
+.role-select-card-on { border-color: var(--primary); background: var(--primary-bg); }
+.role-select-emoji { font-size: 34rpx; line-height: 1; }
+.role-select-name { font-size: 26rpx; font-weight: 700; color: var(--text-title); }
+.role-select-count { font-size: 22rpx; color: var(--text-muted); }
+.role-select-ops { display: flex; justify-content: center; margin-top: 8rpx; }
+.role-select-submit {
+  min-width: 220rpx; height: 72rpx; padding: 0 32rpx; border-radius: 999rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28rpx; font-weight: 800; color: var(--on-primary);
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+}
+.role-select-submit-disabled { opacity: 0.45; }
+
 /* ─── 开始游戏（长按读条） ─── */
 .start-game-bar {
   position: fixed; left: 40rpx; right: 40rpx; bottom: calc(32rpx + env(safe-area-inset-bottom));

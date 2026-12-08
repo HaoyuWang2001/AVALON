@@ -1,6 +1,6 @@
 // 房间管理API路由（数据库版本）
 const express = require('express');
-const { RoomModel } = require('../models');
+const { RoomModel, GameModel, RoleSelectionModel } = require('../models');
 const db = require('../config/db');
 const socket = require('../config/socket');
 
@@ -96,9 +96,62 @@ function createRouter() {
     }
   });
 
+  // 选角：提交角色选择
+  router.post('/:roomId/role-select/pick', async (req, res) => {
+    try {
+      const { roomId } = req.params;
+      const { openId, role } = req.body || {};
+      if (!roomId || !openId || !role) {
+        return res.status(400).json({ success: false, message: '缺少必要参数' });
+      }
+
+      const result = await RoleSelectionModel.submitPick(roomId, openId, role);
+      if (result.shouldStart) {
+        try {
+          const game = await GameModel.start(roomId, { assignedRoles: result.assignedRoles });
+          await RoleSelectionModel.complete(roomId);
+          emitRoom(roomId);
+          socket.emitToRoom(roomId, 'gameUpdated', { roomId, gameId: game.gameId || game.roomId });
+          const gameId = game.gameId || game.roomId;
+          return res.json({ success: true, gameId, game, roleSelection: null });
+        } catch (err) {
+          await RoleSelectionModel.rollbackToPending(roomId);
+          throw err;
+        }
+      }
+
+      emitRoom(roomId);
+      res.json({ success: true, roleSelection: result.selection });
+    } catch (error) {
+      console.error('选角提交API错误:', error);
+      res.status(400).json({ success: false, message: error.message || '选角失败' });
+    }
+  });
+
+  // 选角：房主取消（炸车）
+  router.post('/:roomId/role-select/cancel', async (req, res) => {
+    try {
+      const { roomId } = req.params;
+      const { openId } = req.body || {};
+      if (!roomId || !openId) {
+        return res.status(400).json({ success: false, message: '缺少必要参数' });
+      }
+      const room = await RoomModel.getById(roomId);
+      if (!room) return res.status(404).json({ success: false, message: '房间不存在' });
+      if (room.ownerId !== openId) return res.status(403).json({ success: false, message: '仅房主可取消选角' });
+      await RoleSelectionModel.cancel(roomId);
+      emitRoom(roomId);
+      res.json({ success: true, roleSelection: null });
+    } catch (error) {
+      console.error('选角取消API错误:', error);
+      res.status(500).json({ success: false, message: error.message || '取消选角失败' });
+    }
+  });
+
   router.get('/:roomId', async (req, res) => {
     try {
       const { roomId } = req.params;
+      const viewerOpenId = req.query.openId || null;
       const room = await RoomModel.getById(roomId);
       
       if (!room) {
@@ -106,6 +159,10 @@ function createRouter() {
           success: false, 
           message: '房间不存在' 
         });
+      }
+
+      if (room.roomConfig && room.roomConfig.roleSelectMode && room.roomConfig.roleSelectMode !== 'random' && !room.gameStarted) {
+        room.roleSelection = await RoleSelectionModel.get(roomId, viewerOpenId);
       }
       
       res.json({ success: true, room });

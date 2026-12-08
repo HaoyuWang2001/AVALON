@@ -65,7 +65,9 @@ class ApiService {
   }
 
   async getRoom(roomId) {
-    return this.request(`/rooms/${roomId}`);
+    const openId = this.openId || getApp().globalData.openId;
+    const qs = openId ? `?openId=${encodeURIComponent(openId)}` : '';
+    return this.request(`/rooms/${roomId}${qs}`);
   }
 
   async joinRoom(roomId, seatNumber, userInfo = {}) {
@@ -159,6 +161,22 @@ class ApiService {
     return this.request(`/rooms/${roomId}/config`, {
       method: 'PUT',
       data: { roomConfig, openId }
+    });
+  }
+
+  async submitRolePick(roomId, role) {
+    const openId = this.openId || getApp().globalData.openId;
+    return this.request(`/rooms/${roomId}/role-select/pick`, {
+      method: 'POST',
+      data: { openId, role }
+    });
+  }
+
+  async cancelRoleSelection(roomId) {
+    const openId = this.openId || getApp().globalData.openId;
+    return this.request(`/rooms/${roomId}/role-select/cancel`, {
+      method: 'POST',
+      data: { openId }
     });
   }
 

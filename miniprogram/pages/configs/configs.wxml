@@ -43,6 +43,18 @@
             </view>
 
             <view class="config-section">
+              <view class="section-title">🎭 角色分配</view>
+              <view class="board-toggle">
+                <view wx:for="{{roleSelectModes}}" wx:key="value"
+                  class="board-item {{roleSelectMode === item.value ? 'board-active' : ''}}"
+                  data-val="{{item.value}}" bindtap="onRoleSelectModeChange">{{item.label}}</view>
+              </view>
+              <view class="rule-hint">
+                {{roleSelectMode === 'priority' ? '开局时系统按胜率加权随机指定 1 名玩家优先选角，选完自动开局' : roleSelectMode === 'all' ? '所有上座玩家各选 1 个角色，全部选完后自动开局' : '保持现有随机分配，不做选角阶段'}}
+              </view>
+            </view>
+
+            <view class="config-section">
               <view class="section-title"><image src="/images/avalon-blue.png" class="section-icon"/>蓝方</view>
               <scroll-view class="role-scroll" scroll-x show-scrollbar="{{false}}">
               <view class="role-scroll-row">
@@ -319,6 +331,10 @@
                 <view class="summary-row">
                   <text class="summary-label">湖中仙女</text>
                   <text class="summary-value">{{summaryLady}}</text>
+                </view>
+                <view class="summary-row">
+                  <text class="summary-label">角色分配</text>
+                  <text class="summary-value">{{summaryRoleSelect}}</text>
                 </view>
                 <view class="summary-row">
                   <text class="summary-label">红方互知</text>

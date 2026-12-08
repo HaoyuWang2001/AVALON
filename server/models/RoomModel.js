@@ -69,6 +69,12 @@ class RoomModel {
       throw new Error('missionFailDetail 必须是 count 或 binary');
     }
 
+    // 角色分配模式：random（随机）/ priority（优先选角）/ all（全员选角）
+    if (roomConfig.roleSelectMode !== undefined &&
+        !['random', 'priority', 'all'].includes(roomConfig.roleSelectMode)) {
+      throw new Error('roleSelectMode 必须是 random、priority 或 all');
+    }
+
     // lancelotSwapRound 仅允许 1-4（0/5 拒绝）
     const swapRound = roomConfig.rules.lancelotSwapRound;
     if (typeof swapRound !== 'number' || !Number.isInteger(swapRound) || swapRound < 1 || swapRound > 4) {

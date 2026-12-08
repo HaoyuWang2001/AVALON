@@ -28,6 +28,33 @@
     </view>
   </view>
 
+  <!-- 选角阶段：优先选角 / 全员选角 -->
+  <view class="role-select-mask" wx:if="{{roleSelection && !gameStarted}}" catchtouchmove="noop">
+    <view class="role-select-panel">
+      <view class="role-select-head">
+        <text wx:if="{{isHost}}" class="role-select-bomb" bindtap="cancelRoleSelection">炸车</text>
+        <text class="role-select-title">角色选择</text>
+      </view>
+      <view class="role-select-status">
+        <text wx:if="{{roleSelection.status === 'starting'}}">正在开局...</text>
+        <text wx:elif="{{roleSelection.mode === 'priority'}}">{{roleSelection.prioritySelf ? '你获得优先权，请选择角色' : '等待优先权玩家选角...'}}</text>
+        <text wx:else>全员选角 · {{roleSelection.pickedCount}}/{{roleSelection.totalPlayers}}</text>
+      </view>
+      <view class="role-select-grid" wx:if="{{canSubmitRole}}">
+        <view wx:for="{{roleSelectionRoles}}" wx:key="role"
+          class="role-select-card {{myPick === item.role ? 'role-select-card-on' : ''}}"
+          data-role="{{item.role}}" bindtap="onRolePick">
+          <text class="role-select-emoji">{{item.emoji}}</text>
+          <text class="role-select-name">{{item.name}}</text>
+          <text class="role-select-count">×{{item.count}}</text>
+        </view>
+      </view>
+      <view class="role-select-ops" wx:if="{{canSubmitRole}}">
+        <view class="role-select-submit {{myPick ? '' : 'role-select-submit-disabled'}}" bindtap="submitRolePick">确认</view>
+      </view>
+    </view>
+  </view>
+
   <view class="container {{showBottomBar ? 'with-start-bar' : ''}}">
 
   <!-- Card 1: Room Info -->

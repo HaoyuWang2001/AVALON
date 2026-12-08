@@ -158,7 +158,7 @@ class GameModel {
    * @param {string} roomId 房间ID
    * @returns {Promise<Object>} 游戏信息
    */
-  static async start(roomId) {
+  static async start(roomId, options = {}) {
     try {
       let game = null;
 
@@ -217,7 +217,17 @@ class GameModel {
         } else {
           roles = this.getRoleConfiguration(playerCount);
         }
-        const shuffledRoles = this.shuffleArray(roles);
+        const assignedRoles = Array.isArray(options.assignedRoles) ? options.assignedRoles : null;
+        if (assignedRoles) {
+          if (assignedRoles.length !== playerCount) {
+            throw new Error('角色分配数量与玩家数不一致');
+          }
+          const validRoleSet = new Set(roles);
+          for (const role of assignedRoles) {
+            if (!validRoleSet.has(role)) throw new Error(`非法角色: ${role}`);
+          }
+        }
+        const shuffledRoles = assignedRoles || this.shuffleArray(roles);
 
         // 4. 创建游戏记录（首位车长 = 均匀随机；湖仙初始持有者 = 首车主 seat-1 取模，仅湖仙启用时）
         const firstLeaderIndex = playerCount > 0 ? randomInt(playerCount) : 0;
@@ -275,6 +285,7 @@ class GameModel {
         game = {
           gameId,
           roomId,
+          ownerId,
           players: playersWithRoles,
           currentPhase: 'roleReveal',
           currentRound: 1,
@@ -866,6 +877,7 @@ class GameModel {
       const basic = {
         gameId: game.gameId,
         roomId: game.roomId,
+        ownerId: game.ownerId,
         roomConfig,
         boardType: game.boardType || 'standard',
         source: game.source || 'online',

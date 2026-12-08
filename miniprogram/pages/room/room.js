@@ -5,7 +5,7 @@ const { getThemeClass, getThemeBg } = require('../../utils/theme.js');
 const { buildConfigSummary } = require('../../utils/configSummary.js');
 
 const {
-  CONFIG_GOOD_ROLES, CONFIG_EVIL_ROLES, CONFIG_FORCED_ROLES, ROLE_NAMES_SHORT,
+  CONFIG_GOOD_ROLES, CONFIG_EVIL_ROLES, CONFIG_FORCED_ROLES, ROLE_NAMES_SHORT, ROLE_EMOJIS,
   DEFAULT_CONFIGS, SPEECH_OPTIONS, ROUND_OPTIONS, VOTE_OPTIONS, VOTE_REVEAL_OPTIONS,
   TEAM_SIZES, buildDefaultRule
 } = require('../../utils/constants.js');
@@ -28,6 +28,10 @@ Page({
     currentUserReady: false,
     showBottomBar: false,
     roomLoading: true,
+    roleSelection: null,
+    roleSelectionRoles: [],
+    myPick: '',
+    canSubmitRole: false,
     readyCharging: false,
     readyProgress: 0,
     readyCharged: false,
@@ -127,6 +131,19 @@ Page({
     }
   },
 
+  _buildRoleSelectionRoles(roomConfig) {
+    if (!roomConfig || !roomConfig.roles) return [];
+    const roles = [...(roomConfig.roles.good || []), ...(roomConfig.roles.evil || [])];
+    const counts = {};
+    roles.forEach(r => { counts[r] = (counts[r] || 0) + 1; });
+    return Object.keys(counts).map(role => ({
+      role,
+      count: counts[role],
+      name: ROLE_NAMES_SHORT[role] || role,
+      emoji: ROLE_EMOJIS[role] || '🎭'
+    }));
+  },
+
   fetchRoomInfo() {
     api.getRoom(this.data.roomId).then(res => {
       if (res.success && res.room) {        const room = res.room;
@@ -165,6 +182,12 @@ Page({
         }
 
         const wasGameStarted = this.data.gameStarted;
+        const roleSelection = room.roleSelection || null;
+        const serverPick = roleSelection ? (roleSelection.myPick || '') : '';
+        const myPick = serverPick || (this.data.myPick && roleSelection && roleSelection.status === 'pending' && !serverPick ? this.data.myPick : '');
+        const canSubmitRole = !!roleSelection && roleSelection.status === 'pending' && !serverPick &&
+          (roleSelection.mode === 'all' || roleSelection.prioritySelf);
+        const roleSelectionRoles = roleSelection ? this._buildRoleSelectionRoles(room.roomConfig) : [];
 
         this.setData({
           roomInfo: room,
@@ -180,7 +203,11 @@ Page({
           spectatorAllowed: spectatorAllowed,
           seatsFull: seats.length > 0 && seats.every(s => s.occupied),
           currentUserReady: currentUser ? readyPlayers.includes(currentUser.openId) : false,
-          showBottomBar: (room.ownerId === app.globalData.openId) || !!(currentUser && currentUser.seatNumber >= 1)
+          showBottomBar: (room.ownerId === app.globalData.openId) || !!(currentUser && currentUser.seatNumber >= 1),
+          roleSelection,
+          roleSelectionRoles,
+          myPick,
+          canSubmitRole
         });
         this._finishRoomLoading();
 
@@ -415,12 +442,56 @@ Page({
     wx.showLoading({ title: '准备中...' });
     api.startGame(roomId).then(result => {
       wx.hideLoading();
-      if (result.success) {
-        // 开局请求成功：由 fetchRoomInfo 检测 gameStarted 跃迁，触发全员入场动画并跳转
+      if (result.success && result.roleSelection) {
+        // 选角模式：进入选角阶段，等待所有玩家提交后自动开局
+        this.setData({ dissolving: false, startGameProgress: 0 });
+        this.fetchRoomInfo();
       }
     }).catch(() => {
       wx.hideLoading(); wx.showToast({ title: '开始失败', icon: 'error' });
       this.setData({ dissolving: false, startGameProgress: 0 });
+    });
+  },
+
+  onRolePick(e) {
+    if (!this.data.canSubmitRole) return;
+    const role = e.currentTarget.dataset.role;
+    if (!role) return;
+    this.setData({ myPick: role });
+  },
+
+  submitRolePick() {
+    if (!this.data.canSubmitRole || !this.data.myPick) return;
+    if (this._rolePickBusy) return;
+    this._rolePickBusy = true;
+    wx.showLoading({ title: '提交中...', mask: true });
+    api.submitRolePick(this.data.roomId, this.data.myPick).then(() => {
+      wx.hideLoading();
+      this.fetchRoomInfo();
+    }).catch(err => {
+      wx.hideLoading();
+      wx.showModal({ title: '选角失败', content: (err && err.message) || '选角失败', showCancel: false, confirmText: '知道了' });
+    }).finally(() => { this._rolePickBusy = false; });
+  },
+
+  cancelRoleSelection() {
+    if (!this.data.isHost || !this.data.roleSelection) return;
+    wx.showModal({
+      title: '炸车',
+      content: '确定取消本次选角并回到等待状态吗？',
+      confirmText: '炸车',
+      cancelText: '取消',
+      success: r => {
+        if (!r.confirm) return;
+        wx.showLoading({ title: '处理中...', mask: true });
+        api.cancelRoleSelection(this.data.roomId).then(() => {
+          wx.hideLoading();
+          this.fetchRoomInfo();
+        }).catch(err => {
+          wx.hideLoading();
+          wx.showModal({ title: '操作失败', content: (err && err.message) || '操作失败', showCancel: false, confirmText: '知道了' });
+        });
+      }
     });
   },
 
