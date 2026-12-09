@@ -226,6 +226,17 @@ class GameModel {
           for (const role of assignedRoles) {
             if (!validRoleSet.has(role)) throw new Error(`非法角色: ${role}`);
           }
+          // 兜底：分配结果的角色多重集必须与房间配置完全一致（防止重复/缺失）
+          const expected = {};
+          roles.forEach(role => { expected[role] = (expected[role] || 0) + 1; });
+          const actual = {};
+          assignedRoles.forEach(role => { actual[role] = (actual[role] || 0) + 1; });
+          const roleKeys = new Set([...Object.keys(expected), ...Object.keys(actual)]);
+          for (const role of roleKeys) {
+            if ((expected[role] || 0) !== (actual[role] || 0)) {
+              throw new Error(`角色分配与房间配置不一致: ${role}`);
+            }
+          }
         }
         const shuffledRoles = assignedRoles || this.shuffleArray(roles);
 

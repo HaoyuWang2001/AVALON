@@ -364,7 +364,8 @@ function createRouter() {
       }
       
       if (error.message.includes('至少需要') || 
-          error.message.includes('还有玩家未准备')) {
+          error.message.includes('还有玩家未准备') ||
+          error.message.includes('不一致')) {
         return res.status(400).json({ 
           success: false, 
           message: error.message 

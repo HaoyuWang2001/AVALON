@@ -18,6 +18,12 @@ function allConfig() {
   return config;
 }
 
+function allConfig7() {
+  const config = buildStandardRoomConfig(7);
+  config.roleSelectMode = 'all';
+  return config;
+}
+
 describe('19 — 角色选角模式', () => {
   beforeAll(async () => {
     await db.initPool();
@@ -159,5 +165,45 @@ describe('19 — 角色选角模式', () => {
     expect(second.success).toBe(true);
     expect(second.roleSelection).toBeTruthy();
     expect(second.roleSelection.status).toBe('pending');
+  });
+
+  it('19-8 all：抢角色冲突时角色多重集不变（7人局刺客不能丢）', async () => {
+    const { roomId, hostId, players } = await createRoomWithPlayers(7, allConfig7());
+    const start = await startGame(roomId, hostId);
+    expect(start.roleSelection).toBeTruthy();
+
+    // 两人抢梅林、两人抢派西、刺客无人选：修复前 remaining 会把忠臣重复计数，
+    // 挤掉排在后面的刺客，最终出现“忠臣×3、无刺客”。
+    const picks = ['merlin', 'merlin', 'percival', 'percival', 'loyal', 'morgana', 'oberon'];
+    let last = null;
+    for (let i = 0; i < players.length; i++) {
+      const res = await apiPost(`/api/rooms/${roomId}/role-select/pick`, {
+        openId: players[i].openId,
+        role: picks[i]
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      last = res.body;
+    }
+
+    expect(last.gameId).toBeTruthy();
+    const state = await getGameState(last.gameId);
+    expect(state.success).toBe(true);
+    const got = state.players.map(p => p.role).sort();
+    expect(got).toEqual(
+      ['assassin', 'loyal', 'loyal', 'merlin', 'morgana', 'oberon', 'percival'].sort()
+    );
+    expect(state.players.filter(p => p.role === 'assassin').length).toBe(1);
+    expect(state.players.filter(p => p.role === 'loyal').length).toBe(2);
+  });
+
+  it('19-9 all：角色配置人数与上座人数不一致时拒绝开局', async () => {
+    const config = buildStandardRoomConfig(8);
+    config.roleSelectMode = 'all';
+    const { roomId, hostId } = await createRoomWithPlayers(7, config);
+    const res = await apiPost('/api/games/start', { roomId, openId: hostId });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBeFalsy();
+    expect(res.body.message).toMatch(/不一致/);
   });
 });

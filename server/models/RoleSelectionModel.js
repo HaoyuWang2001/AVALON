@@ -75,6 +75,10 @@ class RoleSelectionModel {
   }
 
   static _buildPriorityAssignment(players, rolePool, picks, priorityOpenId, wrNormMap) {
+    if (rolePool.length !== players.length) {
+      throw new Error(`角色配置人数（${rolePool.length}）与上座人数（${players.length}）不一致，请调整角色配置或座位`);
+    }
+
     const assignment = {};
     const priorityRole = picks[priorityOpenId];
     if (!priorityRole) throw new Error('优先权玩家未选择角色');
@@ -92,6 +96,10 @@ class RoleSelectionModel {
   }
 
   static _buildAllAssignment(players, rolePool, picks, wrNormMap) {
+    if (rolePool.length !== players.length) {
+      throw new Error(`角色配置人数（${rolePool.length}）与上座人数（${players.length}）不一致，请调整角色配置或座位`);
+    }
+
     const assignment = {};
     const capacity = {};
     rolePool.forEach(role => { capacity[role] = (capacity[role] || 0) + 1; });
@@ -123,10 +131,11 @@ class RoleSelectionModel {
     }
 
     // 2. 剩余玩家按胜率加权随机排序，依次领取剩余角色
+    //    注意：按去重后的角色遍历，capacity 已是数量；若直接遍历 rolePool 会把重复角色（如 loyal）重复计数
     const remaining = [];
-    rolePool.forEach(role => {
+    for (const role of distinctRoles) {
       for (let i = 0; i < (capacity[role] || 0); i++) remaining.push(role);
-    });
+    }
     const ordered = this._weightedShuffle(players.filter(p => unassigned.has(p.openId)), wrNormMap);
     ordered.forEach((p, i) => { assignment[p.openId] = remaining[i]; });
 
@@ -157,6 +166,10 @@ class RoleSelectionModel {
       [roomId]
     );
     if (players.length < 5) throw new Error('至少需要5人才能开始游戏');
+    const rolePool = this._rolePool(room.roomConfig);
+    if (rolePool.length !== players.length) {
+      throw new Error(`角色配置人数（${rolePool.length}）与上座人数（${players.length}）不一致，请调整角色配置或座位`);
+    }
     const readyRows = await db.query(
       `SELECT open_id as openId FROM room_players WHERE room_id = ? AND seat_number >= 1 AND (is_ready = TRUE OR open_id = ?)`,
       [roomId, room.ownerId]
